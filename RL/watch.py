@@ -39,7 +39,8 @@ def main() -> None:
         )
 
     model = PPO.load(str(args.model), device="cpu")
-    env = SnakeEnv(render_mode="human")
+    use_tail_bfs = model.observation_space.shape == (38,)
+    env = SnakeEnv(render_mode="human", use_tail_bfs=use_tail_bfs)
 
     episode = 0
     try:

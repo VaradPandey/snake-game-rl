@@ -96,6 +96,7 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         render_mode: str | None = None,
         config: GameConfig | None = None,
         reward_config: RewardConfig | None = None,
+        use_tail_bfs: bool = False,
     ) -> None:
         super().__init__()
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
@@ -106,6 +107,7 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         self.render_mode = render_mode
         self.config = config or GameConfig()
         self.reward_config = reward_config or RewardConfig()
+        self.use_tail_bfs = use_tail_bfs
         self.metadata = {
             "render_modes": ["human", "rgb_array"],
             "render_fps": max(1, int(round(self.config.timing.ticks_per_second))),
@@ -113,15 +115,17 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
 
         # Relative actions: 0 = straight, 1 = right, 2 = left
         self.action_space = spaces.Discrete(3)
-        # 35-element float32 vector in [0.0, 1.0]:
+        # 35-dim (v2) or 38-dim (v3) float32 vector in [0.0, 1.0]:
         #   [0..23]  : 8-direction raycasts x 3 (1/wall_dist, 1/body_dist, 1/food_dist)
         #   [24..27] : 4 one-hot direction flags (left, right, up, down)
         #   [28..31] : 4 food-relative direction flags (left, right, up, down)
         #   [32..34] : 3 BFS flood-fill reachable-space fractions (straight, right, left)
+        #   [35..37] : (when use_tail_bfs=True) 3 binary tail-reachability BFS flags (straight, right, left)
+        obs_dim = 38 if self.use_tail_bfs else 35
         self.observation_space = spaces.Box(
             low=0.0,
             high=1.0,
-            shape=(35,),
+            shape=(obs_dim,),
             dtype=np.float32,
         )
 
@@ -291,21 +295,21 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
 
         return features
 
-    def _flood_fill_fraction(
+    def _flood_and_tail_metrics(
         self,
         bounds: GridBounds,
         snake: SnakeBody,
         food: FoodItem | None,
         candidate_dir: Direction,
-    ) -> float:
-        """Return fraction of remaining empty tiles reachable via BFS after 1 step in candidate_dir."""
+    ) -> tuple[float, float]:
+        """Compute (reachable_empty_fraction, tail_reachable_flag) via one BFS pass."""
         start = snake.head.moved(candidate_dir)
         if not is_within_bounds(start, bounds):
-            return 0.0
+            return 0.0, 0.0
 
         will_grow = (food is not None and start == food.position) or snake.pending_growth > 0
         if check_self_collision(start, snake.segments, will_grow=will_grow):
-            return 0.0
+            return 0.0, 0.0
 
         w = bounds.width
         h = bounds.height
@@ -314,11 +318,16 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         total_free = max(1, total_cells - len(blocked_segments))
 
         # Flat bytearray grid: 0 = unvisited/open, 1 = visited or blocked.
+        # Tail tip is excluded from blocked_segments (walkable) unless will_grow is True.
         grid = bytearray(total_cells)
         for seg in blocked_segments:
             grid[seg.y * w + seg.x] = 1
 
+        tail = snake.tail
+        tail_idx = tail.y * w + tail.x
         start_idx = start.y * w + start.x
+        reached_tail = (not will_grow) and (start_idx == tail_idx)
+
         grid[start_idx] = 1
         queue: deque[int] = deque((start_idx,))
         reachable = 1
@@ -332,26 +341,34 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
                     grid[n_idx] = 1
                     queue.append(n_idx)
                     reachable += 1
+                    if n_idx == tail_idx:
+                        reached_tail = True
             if cx + 1 < w:
                 n_idx = idx + 1
                 if not grid[n_idx]:
                     grid[n_idx] = 1
                     queue.append(n_idx)
                     reachable += 1
+                    if n_idx == tail_idx:
+                        reached_tail = True
             if cy > 0:
                 n_idx = idx - w
                 if not grid[n_idx]:
                     grid[n_idx] = 1
                     queue.append(n_idx)
                     reachable += 1
+                    if n_idx == tail_idx:
+                        reached_tail = True
             if cy + 1 < h:
                 n_idx = idx + w
                 if not grid[n_idx]:
                     grid[n_idx] = 1
                     queue.append(n_idx)
                     reachable += 1
+                    if n_idx == tail_idx:
+                        reached_tail = True
 
-        return min(1.0, reachable / total_free)
+        return min(1.0, reachable / total_free), (1.0 if reached_tail else 0.0)
 
     def _get_obs(self) -> np.ndarray:
         bounds = self._app.resources.require(GridBounds)
@@ -375,20 +392,19 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
             float(food is not None and food.position.y > snake.head.y),
         )
 
-        flood_features = (
-            self._flood_fill_fraction(bounds, snake, food, heading),
-            self._flood_fill_fraction(
-                bounds, snake, food, self._resolve_relative_direction(heading, 1)
-            ),
-            self._flood_fill_fraction(
-                bounds, snake, food, self._resolve_relative_direction(heading, 2)
-            ),
+        f_s, t_s = self._flood_and_tail_metrics(bounds, snake, food, heading)
+        f_r, t_r = self._flood_and_tail_metrics(
+            bounds, snake, food, self._resolve_relative_direction(heading, 1)
+        )
+        f_l, t_l = self._flood_and_tail_metrics(
+            bounds, snake, food, self._resolve_relative_direction(heading, 2)
         )
 
-        return np.array(
-            [*ray_features, *dir_flags, *food_flags, *flood_features],
-            dtype=np.float32,
-        )
+        features = [*ray_features, *dir_flags, *food_flags, f_s, f_r, f_l]
+        if self.use_tail_bfs:
+            features.extend((t_s, t_r, t_l))
+
+        return np.array(features, dtype=np.float32)
 
     def _get_info(self) -> dict[str, Any]:
         session = self._app.resources.require(GameSessionState)

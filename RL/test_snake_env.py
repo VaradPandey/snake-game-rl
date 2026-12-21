@@ -192,3 +192,64 @@ def test_custom_reward_config_applied() -> None:
         assert reward == -8.0 and trunc and not term
     finally:
         env.close()
+
+
+def test_tail_bfs_38_dim_and_eat_vs_walkable_tail() -> None:
+    env = SnakeEnv(
+        render_mode=None,
+        config=GameConfig(grid=GridConfig(6, 6, 3), seed=5),
+        use_tail_bfs=True,
+    )
+    try:
+        check_env(env, warn=True)
+        obs, _ = env.reset(seed=5)
+        assert obs.shape == (38,)
+        assert obs.dtype == np.float32
+        assert np.all((obs >= 0.0) & (obs <= 1.0))
+
+        snake = env._get_snake()
+        food = env._get_food()
+        assert food is not None
+
+        # Use the 6x6 U-pocket setup where head=(2,1) facing DOWN:
+        # - straight (2,2) & right (1,1) are sealed from tail (4,2) -> tail_reach=0.0
+        # - left (3,1) is open to tail (4,2) -> tail_reach=1.0
+        snake.direction = Direction.DOWN
+        snake.segments.clear()
+        snake.segments.extend(
+            [
+                GridPos(2, 1),
+                GridPos(2, 0),
+                GridPos(1, 0),
+                GridPos(0, 0),
+                GridPos(0, 1),
+                GridPos(0, 2),
+                GridPos(0, 3),
+                GridPos(1, 3),
+                GridPos(2, 3),
+                GridPos(3, 3),
+                GridPos(3, 2),
+                GridPos(4, 2),
+            ]
+        )
+        food.position = GridPos(5, 5)
+        obs = env._get_obs()
+        assert list(obs[35:38]) == [0.0, 0.0, 1.0]
+
+        # Closed 2x2 loop: head=(2,2) facing RIGHT, body=(2,3)->(3,3)->(3,2)[tail].
+        snake.direction = Direction.RIGHT
+        snake.segments.clear()
+        snake.segments.extend([GridPos(2, 2), GridPos(2, 3), GridPos(3, 3), GridPos(3, 2)])
+        food.position = GridPos(0, 0)
+        obs_no_eat = env._get_obs()
+        # Straight=(3,2) is the vacated tail tip (walkable -> flood>0, tail_reach=1.0).
+        assert obs_no_eat[32] > 0.0
+        assert obs_no_eat[35] == 1.0
+
+        # If an apple sits on (2,1) (LEFT turn from RIGHT), eating keeps tail (3,2) solid,
+        # so tail_idx is NOT walkable on that eating move (tail_reach=0.0).
+        food.position = GridPos(2, 1)
+        obs_eat_left = env._get_obs()
+        assert obs_eat_left[37] == 0.0
+    finally:
+        env.close()
