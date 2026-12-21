@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import deque
 import ctypes
+from dataclasses import dataclass
 import os
 from pathlib import Path
 import random
@@ -70,8 +71,20 @@ _DIR_TO_ACTION: dict[Direction, GameAction] = {
 }
 
 
+@dataclass(frozen=True, slots=True)
+class RewardConfig:
+    """Configurable reward shaping and starvation limits for SnakeEnv."""
+
+    eat_apple: float = 10.0
+    collision: float = -10.0
+    closer: float = 0.1
+    farther: float = -0.1
+    starvation: float = -5.0
+    starvation_multiplier: int = 100
+
+
 class SnakeEnv(gym.Env[np.ndarray, int]):
-    """Gymnasium Env for the classic Snake simulation using relative actions and 11-dim state."""
+    """Gymnasium Env for the classic Snake simulation using relative actions and 35-dim state."""
 
     metadata: dict[str, Any] = {
         "render_modes": ["human", "rgb_array"],
@@ -82,6 +95,7 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         self,
         render_mode: str | None = None,
         config: GameConfig | None = None,
+        reward_config: RewardConfig | None = None,
     ) -> None:
         super().__init__()
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
@@ -91,6 +105,7 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
 
         self.render_mode = render_mode
         self.config = config or GameConfig()
+        self.reward_config = reward_config or RewardConfig()
         self.metadata = {
             "render_modes": ["human", "rgb_array"],
             "render_fps": max(1, int(round(self.config.timing.ticks_per_second))),
@@ -189,25 +204,25 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
 
         if session.phase is GamePhase.GAME_OVER:
             terminated = True
-            reward = -10.0
+            reward = self.reward_config.collision
         elif session.phase is GamePhase.WON:
             terminated = True
-            reward = 10.0
+            reward = self.reward_config.eat_apple
         elif ate_apple:
             self._steps_without_food = 0
-            reward = 10.0
+            reward = self.reward_config.eat_apple
         else:
             self._steps_without_food += 1
-            max_starvation_steps = 100 * snake.length
+            max_starvation_steps = self.reward_config.starvation_multiplier * snake.length
             if self._steps_without_food >= max_starvation_steps:
                 truncated = True
-                reward = -5.0
+                reward = self.reward_config.starvation
             elif food is not None:
                 new_dist = abs(snake.head.x - food.position.x) + abs(snake.head.y - food.position.y)
                 if new_dist < prev_dist:
-                    reward = 0.1
+                    reward = self.reward_config.closer
                 elif new_dist > prev_dist:
-                    reward = -0.1
+                    reward = self.reward_config.farther
 
         if self.render_mode == "human":
             self._render_frame()

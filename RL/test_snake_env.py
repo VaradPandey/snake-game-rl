@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 from stable_baselines3.common.env_checker import check_env
 
-from snake_env import SnakeEnv
+from snake_env import RewardConfig, SnakeEnv
 from snake_game.config import GameConfig, GridConfig
 from snake_game.domain import Direction, GridPos
 
@@ -151,5 +151,44 @@ def test_rgb_array_render_mode(monkeypatch) -> None:
         assert isinstance(frame, np.ndarray)
         assert frame.dtype == np.uint8
         assert frame.shape == (env.config.window_height, env.config.window_width, 3)
+    finally:
+        env.close()
+
+
+def test_custom_reward_config_applied() -> None:
+    rcfg = RewardConfig(
+        eat_apple=20.0,
+        collision=-15.0,
+        closer=0.25,
+        farther=-0.3,
+        starvation=-8.0,
+        starvation_multiplier=50,
+    )
+    env = SnakeEnv(
+        render_mode=None,
+        config=GameConfig(grid=GridConfig(10, 10, 3), seed=9),
+        reward_config=rcfg,
+    )
+    try:
+        env.reset(seed=9)
+        snake = env._get_snake()
+        food = env._get_food()
+        assert food is not None
+        snake.direction = Direction.RIGHT
+        snake.segments.clear()
+        snake.segments.extend([GridPos(5, 5), GridPos(4, 5), GridPos(3, 5)])
+        food.position = GridPos(6, 5)
+        _, reward, _, _, _ = env.step(0)
+        assert reward == 20.0
+
+        food = env._get_food()
+        assert food is not None
+        food.position = GridPos(0, 5)
+        _, reward, _, _, _ = env.step(0)
+        assert reward == -0.3
+
+        env._steps_without_food = 50 * snake.length - 1
+        _, reward, term, trunc, _ = env.step(0)
+        assert reward == -8.0 and trunc and not term
     finally:
         env.close()

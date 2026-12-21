@@ -1,0 +1,554 @@
+[
+  {
+    "trial_id": "rand_01",
+    "reward_config": {
+      "eat_apple": 15.99,
+      "collision": -10.83,
+      "closer": 0.041,
+      "farther": -0.072,
+      "starvation": -12.93,
+      "starvation_multiplier": 80
+    },
+    "timesteps": 500000,
+    "train_seconds": 499.5,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_01.zip",
+    "cv_mean_score": 105.8,
+    "cv_std_score": 13.526,
+    "cv_min_score": 54,
+    "cv_max_score": 137,
+    "fold_means": [
+      91.6,
+      101.8,
+      124.0
+    ],
+    "mean_ticks": 3146.4,
+    "death_reasons": {
+      "WALL_COLLISION": 1,
+      "SELF_COLLISION": 14,
+      "NONE": 0
+    },
+    "episode_scores": [
+      54,
+      97,
+      128,
+      78,
+      101,
+      85,
+      107,
+      92,
+      118,
+      107,
+      115,
+      125,
+      137,
+      137,
+      106
+    ]
+  },
+  {
+    "trial_id": "rand_02",
+    "reward_config": {
+      "eat_apple": 18.71,
+      "collision": -9.6,
+      "closer": 0.145,
+      "farther": -0.041,
+      "starvation": -6.27,
+      "starvation_multiplier": 80
+    },
+    "timesteps": 500000,
+    "train_seconds": 523.6,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_02.zip",
+    "cv_mean_score": 110.933,
+    "cv_std_score": 9.681,
+    "cv_min_score": 74,
+    "cv_max_score": 153,
+    "fold_means": [
+      99.8,
+      109.6,
+      123.4
+    ],
+    "mean_ticks": 3421.4,
+    "death_reasons": {
+      "WALL_COLLISION": 3,
+      "SELF_COLLISION": 12,
+      "NONE": 0
+    },
+    "episode_scores": [
+      97,
+      124,
+      92,
+      108,
+      78,
+      87,
+      111,
+      115,
+      120,
+      115,
+      132,
+      117,
+      153,
+      74,
+      141
+    ]
+  },
+  {
+    "trial_id": "rand_03",
+    "reward_config": {
+      "eat_apple": 19.21,
+      "collision": -10.8,
+      "closer": 0.071,
+      "farther": -0.115,
+      "starvation": -8.21,
+      "starvation_multiplier": 80
+    },
+    "timesteps": 500000,
+    "train_seconds": 516.0,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_03.zip",
+    "cv_mean_score": 122.2,
+    "cv_std_score": 14.284,
+    "cv_min_score": 65,
+    "cv_max_score": 170,
+    "fold_means": [
+      112.2,
+      112.0,
+      142.4
+    ],
+    "mean_ticks": 3817.3,
+    "death_reasons": {
+      "WALL_COLLISION": 3,
+      "SELF_COLLISION": 12,
+      "NONE": 0
+    },
+    "episode_scores": [
+      125,
+      138,
+      92,
+      65,
+      141,
+      117,
+      110,
+      128,
+      98,
+      107,
+      127,
+      166,
+      122,
+      170,
+      127
+    ]
+  },
+  {
+    "trial_id": "rand_04",
+    "reward_config": {
+      "eat_apple": 15.71,
+      "collision": -10.41,
+      "closer": 0.128,
+      "farther": -0.16,
+      "starvation": -8.64,
+      "starvation_multiplier": 120
+    },
+    "timesteps": 500000,
+    "train_seconds": 515.2,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_04.zip",
+    "cv_mean_score": 117.467,
+    "cv_std_score": 11.671,
+    "cv_min_score": 78,
+    "cv_max_score": 168,
+    "fold_means": [
+      129.8,
+      101.8,
+      120.8
+    ],
+    "mean_ticks": 3529.0,
+    "death_reasons": {
+      "WALL_COLLISION": 0,
+      "SELF_COLLISION": 15,
+      "NONE": 0
+    },
+    "episode_scores": [
+      139,
+      146,
+      168,
+      78,
+      118,
+      85,
+      104,
+      109,
+      125,
+      86,
+      121,
+      98,
+      156,
+      88,
+      141
+    ]
+  },
+  {
+    "trial_id": "rand_05",
+    "reward_config": {
+      "eat_apple": 17.87,
+      "collision": -12.64,
+      "closer": 0.164,
+      "farther": -0.173,
+      "starvation": -8.14,
+      "starvation_multiplier": 80
+    },
+    "timesteps": 500000,
+    "train_seconds": 514.4,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_05.zip",
+    "cv_mean_score": 119.0,
+    "cv_std_score": 13.686,
+    "cv_min_score": 45,
+    "cv_max_score": 184,
+    "fold_means": [
+      100.6,
+      123.0,
+      133.4
+    ],
+    "mean_ticks": 3710.3,
+    "death_reasons": {
+      "WALL_COLLISION": 4,
+      "SELF_COLLISION": 11,
+      "NONE": 0
+    },
+    "episode_scores": [
+      45,
+      136,
+      93,
+      111,
+      118,
+      136,
+      106,
+      135,
+      123,
+      115,
+      76,
+      172,
+      76,
+      159,
+      184
+    ]
+  },
+  {
+    "trial_id": "rand_06",
+    "reward_config": {
+      "eat_apple": 16.77,
+      "collision": -10.35,
+      "closer": 0.09,
+      "farther": -0.146,
+      "starvation": -8.36,
+      "starvation_multiplier": 120
+    },
+    "timesteps": 500000,
+    "train_seconds": 519.7,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_06.zip",
+    "cv_mean_score": 126.667,
+    "cv_std_score": 3.92,
+    "cv_min_score": 85,
+    "cv_max_score": 178,
+    "fold_means": [
+      127.8,
+      130.8,
+      121.4
+    ],
+    "mean_ticks": 4104.7,
+    "death_reasons": {
+      "WALL_COLLISION": 2,
+      "SELF_COLLISION": 13,
+      "NONE": 0
+    },
+    "episode_scores": [
+      141,
+      151,
+      91,
+      143,
+      113,
+      162,
+      89,
+      103,
+      122,
+      178,
+      120,
+      159,
+      85,
+      99,
+      144
+    ]
+  },
+  {
+    "trial_id": "rand_07",
+    "reward_config": {
+      "eat_apple": 20.51,
+      "collision": -11.89,
+      "closer": 0.162,
+      "farther": -0.112,
+      "starvation": -8.0,
+      "starvation_multiplier": 100
+    },
+    "timesteps": 500000,
+    "train_seconds": 517.5,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_07.zip",
+    "cv_mean_score": 102.2,
+    "cv_std_score": 8.59,
+    "cv_min_score": 66,
+    "cv_max_score": 161,
+    "fold_means": [
+      90.4,
+      110.6,
+      105.6
+    ],
+    "mean_ticks": 2956.9,
+    "death_reasons": {
+      "WALL_COLLISION": 0,
+      "SELF_COLLISION": 15,
+      "NONE": 0
+    },
+    "episode_scores": [
+      84,
+      80,
+      112,
+      96,
+      80,
+      150,
+      83,
+      134,
+      66,
+      120,
+      75,
+      161,
+      80,
+      123,
+      89
+    ]
+  },
+  {
+    "trial_id": "rand_08",
+    "reward_config": {
+      "eat_apple": 12.67,
+      "collision": -13.08,
+      "closer": 0.079,
+      "farther": -0.146,
+      "starvation": -8.41,
+      "starvation_multiplier": 120
+    },
+    "timesteps": 500000,
+    "train_seconds": 517.9,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_08.zip",
+    "cv_mean_score": 114.333,
+    "cv_std_score": 5.367,
+    "cv_min_score": 78,
+    "cv_max_score": 149,
+    "fold_means": [
+      108.8,
+      112.6,
+      121.6
+    ],
+    "mean_ticks": 3523.6,
+    "death_reasons": {
+      "WALL_COLLISION": 4,
+      "SELF_COLLISION": 11,
+      "NONE": 0
+    },
+    "episode_scores": [
+      126,
+      122,
+      78,
+      93,
+      125,
+      116,
+      110,
+      103,
+      128,
+      106,
+      119,
+      117,
+      85,
+      149,
+      138
+    ]
+  },
+  {
+    "trial_id": "rand_09",
+    "reward_config": {
+      "eat_apple": 13.43,
+      "collision": -11.58,
+      "closer": 0.097,
+      "farther": -0.092,
+      "starvation": -7.39,
+      "starvation_multiplier": 80
+    },
+    "timesteps": 500000,
+    "train_seconds": 606.3,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_09.zip",
+    "cv_mean_score": 115.067,
+    "cv_std_score": 4.767,
+    "cv_min_score": 73,
+    "cv_max_score": 160,
+    "fold_means": [
+      121.8,
+      112.0,
+      111.4
+    ],
+    "mean_ticks": 3367.3,
+    "death_reasons": {
+      "WALL_COLLISION": 6,
+      "SELF_COLLISION": 9,
+      "NONE": 0
+    },
+    "episode_scores": [
+      121,
+      126,
+      95,
+      145,
+      122,
+      160,
+      107,
+      100,
+      85,
+      108,
+      108,
+      125,
+      117,
+      73,
+      134
+    ]
+  },
+  {
+    "trial_id": "rand_10",
+    "reward_config": {
+      "eat_apple": 15.7,
+      "collision": -10.82,
+      "closer": 0.08,
+      "farther": -0.078,
+      "starvation": -9.75,
+      "starvation_multiplier": 100
+    },
+    "timesteps": 500000,
+    "train_seconds": 517.3,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_10.zip",
+    "cv_mean_score": 111.2,
+    "cv_std_score": 8.51,
+    "cv_min_score": 62,
+    "cv_max_score": 153,
+    "fold_means": [
+      122.0,
+      101.2,
+      110.4
+    ],
+    "mean_ticks": 3454.1,
+    "death_reasons": {
+      "WALL_COLLISION": 0,
+      "SELF_COLLISION": 15,
+      "NONE": 0
+    },
+    "episode_scores": [
+      153,
+      105,
+      125,
+      146,
+      81,
+      83,
+      142,
+      101,
+      96,
+      84,
+      115,
+      62,
+      107,
+      131,
+      137
+    ]
+  },
+  {
+    "trial_id": "rand_11",
+    "reward_config": {
+      "eat_apple": 20.79,
+      "collision": -9.09,
+      "closer": 0.096,
+      "farther": -0.064,
+      "starvation": -13.25,
+      "starvation_multiplier": 120
+    },
+    "timesteps": 500000,
+    "train_seconds": 518.7,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_11.zip",
+    "cv_mean_score": 107.8,
+    "cv_std_score": 15.276,
+    "cv_min_score": 69,
+    "cv_max_score": 143,
+    "fold_means": [
+      93.6,
+      100.8,
+      129.0
+    ],
+    "mean_ticks": 3113.9,
+    "death_reasons": {
+      "WALL_COLLISION": 4,
+      "SELF_COLLISION": 11,
+      "NONE": 0
+    },
+    "episode_scores": [
+      72,
+      110,
+      124,
+      80,
+      82,
+      142,
+      72,
+      100,
+      121,
+      69,
+      141,
+      143,
+      137,
+      108,
+      116
+    ]
+  },
+  {
+    "trial_id": "rand_12",
+    "reward_config": {
+      "eat_apple": 13.74,
+      "collision": -13.16,
+      "closer": 0.15,
+      "farther": -0.098,
+      "starvation": -10.38,
+      "starvation_multiplier": 120
+    },
+    "timesteps": 500000,
+    "train_seconds": 518.7,
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\tuning_results\\models\\rand_12.zip",
+    "cv_mean_score": 98.2,
+    "cv_std_score": 13.724,
+    "cv_min_score": 53,
+    "cv_max_score": 131,
+    "fold_means": [
+      100.4,
+      80.4,
+      113.8
+    ],
+    "mean_ticks": 2924.1,
+    "death_reasons": {
+      "WALL_COLLISION": 6,
+      "SELF_COLLISION": 9,
+      "NONE": 0
+    },
+    "episode_scores": [
+      53,
+      111,
+      131,
+      107,
+      100,
+      81,
+      74,
+      57,
+      109,
+      81,
+      119,
+      118,
+      106,
+      110,
+      116
+    ]
+  }
+]

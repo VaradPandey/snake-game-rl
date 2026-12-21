@@ -10,7 +10,7 @@ from stable_baselines3 import PPO
 from snake_env import SnakeEnv
 
 _RL_DIR = Path(__file__).resolve().parent
-_DEFAULT_MODEL_PATH = _RL_DIR / "models" / "ppo_snake_v2"
+_DEFAULT_MODEL_PATH = _RL_DIR / "models" / "ppo_snake_best"
 
 
 def parse_args() -> argparse.Namespace:

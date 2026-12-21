@@ -1,0 +1,8 @@
+{
+  "eat_apple": 16.77,
+  "collision": -10.35,
+  "closer": 0.09,
+  "farther": -0.146,
+  "starvation": -8.36,
+  "starvation_multiplier": 120
+}
