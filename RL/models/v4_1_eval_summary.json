@@ -1,0 +1,289 @@
+{
+  "winner_checkpoint": "v4_1_best/best_model.zip",
+  "promoted_model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\models\\ppo_snake_v4_1.zip",
+  "v4_1_best_eval": {
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\models\\v4_1_best\\best_model.zip",
+    "holdout_mean": 623.3,
+    "min_score": 104,
+    "max_score": 892,
+    "mean_ticks": 187132.6,
+    "mean_ticks_per_apple": 271.93,
+    "death_reasons": {
+      "WALL_COLLISION": 0,
+      "SELF_COLLISION": 0,
+      "NONE": 10
+    },
+    "episodes": [
+      {
+        "seed": 1001,
+        "score": 772,
+        "snake_length": 775,
+        "ticks": 232972,
+        "ticks_per_apple": 301.78,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1002,
+        "score": 892,
+        "snake_length": 895,
+        "ticks": 398243,
+        "ticks_per_apple": 446.46,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1003,
+        "score": 826,
+        "snake_length": 829,
+        "ticks": 282782,
+        "ticks_per_apple": 342.35,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1004,
+        "score": 693,
+        "snake_length": 696,
+        "ticks": 182641,
+        "ticks_per_apple": 263.55,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1005,
+        "score": 605,
+        "snake_length": 608,
+        "ticks": 140710,
+        "ticks_per_apple": 232.58,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1006,
+        "score": 241,
+        "snake_length": 244,
+        "ticks": 41223,
+        "ticks_per_apple": 171.05,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1007,
+        "score": 554,
+        "snake_length": 557,
+        "ticks": 120927,
+        "ticks_per_apple": 218.28,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1008,
+        "score": 802,
+        "snake_length": 805,
+        "ticks": 224454,
+        "ticks_per_apple": 279.87,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1009,
+        "score": 744,
+        "snake_length": 747,
+        "ticks": 231551,
+        "ticks_per_apple": 311.22,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1010,
+        "score": 104,
+        "snake_length": 107,
+        "ticks": 15823,
+        "ticks_per_apple": 152.14,
+        "death_reason": "NONE"
+      }
+    ]
+  },
+  "v4_1_final": {
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\models\\ppo_snake_v4_1_final.zip",
+    "holdout_mean": 355.3,
+    "min_score": 56,
+    "max_score": 744,
+    "mean_ticks": 80881.3,
+    "mean_ticks_per_apple": 198.66,
+    "death_reasons": {
+      "WALL_COLLISION": 0,
+      "SELF_COLLISION": 0,
+      "NONE": 10
+    },
+    "episodes": [
+      {
+        "seed": 1001,
+        "score": 744,
+        "snake_length": 747,
+        "ticks": 208424,
+        "ticks_per_apple": 280.14,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1002,
+        "score": 167,
+        "snake_length": 170,
+        "ticks": 27194,
+        "ticks_per_apple": 162.84,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1003,
+        "score": 176,
+        "snake_length": 179,
+        "ticks": 28919,
+        "ticks_per_apple": 164.31,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1004,
+        "score": 712,
+        "snake_length": 715,
+        "ticks": 198101,
+        "ticks_per_apple": 278.23,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1005,
+        "score": 396,
+        "snake_length": 399,
+        "ticks": 78054,
+        "ticks_per_apple": 197.11,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1006,
+        "score": 327,
+        "snake_length": 330,
+        "ticks": 60021,
+        "ticks_per_apple": 183.55,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1007,
+        "score": 279,
+        "snake_length": 282,
+        "ticks": 51291,
+        "ticks_per_apple": 183.84,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1008,
+        "score": 56,
+        "snake_length": 59,
+        "ticks": 8468,
+        "ticks_per_apple": 151.21,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1009,
+        "score": 155,
+        "snake_length": 158,
+        "ticks": 24153,
+        "ticks_per_apple": 155.83,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1010,
+        "score": 541,
+        "snake_length": 544,
+        "ticks": 124188,
+        "ticks_per_apple": 229.55,
+        "death_reason": "NONE"
+      }
+    ]
+  },
+  "v4_1_promoted_winner": {
+    "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\models\\v4_1_best\\best_model.zip",
+    "holdout_mean": 623.3,
+    "min_score": 104,
+    "max_score": 892,
+    "mean_ticks": 187132.6,
+    "mean_ticks_per_apple": 271.93,
+    "death_reasons": {
+      "WALL_COLLISION": 0,
+      "SELF_COLLISION": 0,
+      "NONE": 10
+    },
+    "episodes": [
+      {
+        "seed": 1001,
+        "score": 772,
+        "snake_length": 775,
+        "ticks": 232972,
+        "ticks_per_apple": 301.78,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1002,
+        "score": 892,
+        "snake_length": 895,
+        "ticks": 398243,
+        "ticks_per_apple": 446.46,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1003,
+        "score": 826,
+        "snake_length": 829,
+        "ticks": 282782,
+        "ticks_per_apple": 342.35,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1004,
+        "score": 693,
+        "snake_length": 696,
+        "ticks": 182641,
+        "ticks_per_apple": 263.55,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1005,
+        "score": 605,
+        "snake_length": 608,
+        "ticks": 140710,
+        "ticks_per_apple": 232.58,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1006,
+        "score": 241,
+        "snake_length": 244,
+        "ticks": 41223,
+        "ticks_per_apple": 171.05,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1007,
+        "score": 554,
+        "snake_length": 557,
+        "ticks": 120927,
+        "ticks_per_apple": 218.28,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1008,
+        "score": 802,
+        "snake_length": 805,
+        "ticks": 224454,
+        "ticks_per_apple": 279.87,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1009,
+        "score": 744,
+        "snake_length": 747,
+        "ticks": 231551,
+        "ticks_per_apple": 311.22,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1010,
+        "score": 104,
+        "snake_length": 107,
+        "ticks": 15823,
+        "ticks_per_apple": 152.14,
+        "death_reason": "NONE"
+      }
+    ]
+  }
+}
