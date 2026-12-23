@@ -246,10 +246,179 @@ def test_tail_bfs_38_dim_and_eat_vs_walkable_tail() -> None:
         assert obs_no_eat[32] > 0.0
         assert obs_no_eat[35] == 1.0
 
-        # If an apple sits on (2,1) (LEFT turn from RIGHT), eating keeps tail (3,2) solid,
-        # so tail_idx is NOT walkable on that eating move (tail_reach=0.0).
+        # Eating an apple in open space is STILL tail-safe (reaches tail's neighbor with >=2 open tiles),
+        # whereas eating inside a sealed 1-tile pocket is unsafe (tail_reach=0.0, masked False).
         food.position = GridPos(2, 1)
-        obs_eat_left = env._get_obs()
-        assert obs_eat_left[37] == 0.0
+        obs_eat_open = env._get_obs()
+        assert obs_eat_open[37] == 1.0
+        assert bool(env.action_masks()[2]) is True
+
+        # Sealed 1-tile pocket at (0,0) with apple inside: head=(1,0) facing LEFT toward (0,0),
+        # body=(1,1)->(0,1)->(0,2)->(1,2)->(2,2)->(2,1)->(2,0) seals (0,0) completely!
+        snake.direction = Direction.LEFT
+        snake.segments.clear()
+        snake.segments.extend(
+            [
+                GridPos(1, 0),
+                GridPos(1, 1),
+                GridPos(0, 1),
+                GridPos(0, 2),
+                GridPos(1, 2),
+                GridPos(2, 2),
+                GridPos(2, 1),
+                GridPos(2, 0),
+            ]
+        )
+        food.position = GridPos(0, 0)
+        obs_eat_trap = env._get_obs()
+        assert obs_eat_trap[35] == 0.0
     finally:
         env.close()
+
+
+def test_action_masks_collision_and_tail_cutoff() -> None:
+    env = SnakeEnv(
+        render_mode=None,
+        config=GameConfig(grid=GridConfig(6, 6, 3), seed=5),
+        use_tail_bfs=True,
+    )
+    try:
+        env.reset(seed=5)
+        snake = env._get_snake()
+        food = env._get_food()
+        assert food is not None
+
+        # 1. Immediate wall collision on RIGHT turn: head=(5, 0) facing RIGHT
+        #    -> straight=(6,0)[WALL], right=(5,1)[OPEN], left=(5,-1)[WALL]
+        snake.direction = Direction.RIGHT
+        snake.segments.clear()
+        snake.segments.extend([GridPos(5, 0), GridPos(4, 0), GridPos(3, 0)])
+        food.position = GridPos(2, 2)
+        mask_wall = env.action_masks()
+        assert mask_wall.dtype == bool and mask_wall.shape == (3,)
+        assert list(mask_wall) == [False, True, False]
+
+        # 2. Tail-cutoff move masked False while tail-safe move stays True (6x6 U-pocket)
+        snake.direction = Direction.DOWN
+        snake.segments.clear()
+        snake.segments.extend(
+            [
+                GridPos(2, 1),
+                GridPos(2, 0),
+                GridPos(1, 0),
+                GridPos(0, 0),
+                GridPos(0, 1),
+                GridPos(0, 2),
+                GridPos(0, 3),
+                GridPos(1, 3),
+                GridPos(2, 3),
+                GridPos(3, 3),
+                GridPos(3, 2),
+                GridPos(4, 2),
+            ]
+        )
+        food.position = GridPos(5, 5)
+        mask_pocket = env.action_masks()
+        # straight & right enter sealed 3-tile pocket (tail cutoff); left is open to tail
+        assert list(mask_pocket) == [False, False, True]
+    finally:
+        env.close()
+
+
+def test_action_masks_fallback_tier1_and_tier2() -> None:
+    env = SnakeEnv(
+        render_mode=None,
+        config=GameConfig(grid=GridConfig(6, 6, 3), seed=6),
+        use_tail_bfs=True,
+    )
+    try:
+        env.reset(seed=6)
+        snake = env._get_snake()
+        food = env._get_food()
+        assert food is not None
+
+        # Tier 1: All moves cut off tail, while non-collision moves exist:
+        # Head=(2,2) facing RIGHT; body walls off col 1 & row 1 & col 3?
+        # Simpler: Head=(2,1) facing DOWN, snake completely splits board in half horizontally
+        # across row 2 except (3,1) vs (1,1), with tail on the far side of an unbroken wall:
+        # segments: (2,1)->(2,0)->(3,0) blocked? No, put unbroken wall across col 2:
+        # (2,1)[H] -> (2,2) -> (2,3) -> (2,4) -> (2,5) -> (3,5) -> (4,5) -> (5,5)
+        # Wait: at (2,1) facing UP: straight=(2,0)[open to left & right], right=(3,1), left=(1,1).
+        # To cut tail (5,5) off from BOTH sides: put head=(1,1) facing UP, body:
+        # (1,1)->(1,2)->(0,2) ... wait:
+        # Right half open (cols 3..5 -> 15+ tiles), left col 0 is 2 tiles, tail at (5,5) is walled off behind (0,3)..(5,3)!
+        # Let's build:
+        # (2,2)[H] facing UP -> straight=(2,1), right=(3,2), left=(1,2):
+        # Body forms horizontal wall across row 3: (2,2)->(1,2)->(0,2) (Wait: we want (1,2) open!)
+        # (2,2)[H] facing UP -> (2,3)->(1,3)->(0,3)->(0,4)->(1,4)->(2,4)->(3,4)->(4,4)->(5,4)->(5,3)->(4,3)->(3,3)!!
+        # Wait: (2,2)->(2,3) leaves (3,2) connected to (3,3)? No, (3,3) is blocked! (4,3) is blocked! (5,3) is blocked!
+        # Wait: (0,3),(1,3),(2,3),(3,3),(4,3),(5,3) are ALL blocked! So rows 0..2 are completely cut off from tail (3,3)? Wait (3,3) is adjacent to (3,2), and tail (3,3) vacates if not growing!
+        # Add one more tail segment (3,3)->(3,4)? Already used -> (4,3)->(5,3)->(5,5):
+        # Segments: (2,2)[H] -> (2,3) -> (3,3) -> (4,3) -> (5,3) -> (5,4) -> (4,4) -> (3,4) -> (2,4) -> (1,4) -> (0,4) -> (0,5) -> (1,5)
+        # Wait: (1,3) & (0,3) open, so left side connects to bottom! Block (1,3) & (0,3) first:
+        # (2,2)[H] -> (3,2)? No, put head at (0,2) facing RIGHT:
+        # (0,2)[H] -> (0,3) -> (1,3) -> (2,3) -> (3,3) -> (4,3) -> (5,3) -> (5,4) -> (4,4) -> (3,4)
+        # Check from (0,2)[H] facing RIGHT:
+        # - straight=(1,2) -> open to ALL of rows 0..2 (16 tiles!), cut off from tail (3,4) by unbroken row 3!
+        # - right=(0,3) -> body collision!
+        # - left=(0,1) -> open to ALL of rows 0..2 (same 16 tiles!), cut off from tail (3,4)!
+        # Even better: make straight=(1,2) enter a 1-tile corner while left=(0,1) has 15 tiles!
+        # Add (2,2) to snake? No, head=(0,1) facing DOWN?
+        # With (0,2)[H] facing RIGHT: straight=(1,2) and left=(0,1) tie at max flood while right=(0,3) is False!
+        snake.direction = Direction.RIGHT
+        snake.segments.clear()
+        snake.segments.extend(
+            [
+                GridPos(0, 2),
+                GridPos(0, 3),
+                GridPos(1, 3),
+                GridPos(2, 3),
+                GridPos(3, 3),
+                GridPos(4, 3),
+                GridPos(5, 3),
+                GridPos(5, 4),
+                GridPos(4, 4),
+                GridPos(3, 4),
+            ]
+        )
+        food.position = GridPos(5, 0)
+        mask_tier1 = env.action_masks()
+        assert list(mask_tier1) == [True, False, True]
+
+        # Tier 2: All 3 moves are immediate collisions -> fallback [True, True, True]
+        # Head at (0, 0) facing LEFT:
+        # - straight=(-1,0)[WALL], right=(0,-1)[WALL], left=(0,1)[BODY]
+        snake.direction = Direction.LEFT
+        snake.segments.clear()
+        snake.segments.extend([GridPos(0, 0), GridPos(0, 1), GridPos(1, 1), GridPos(1, 0)])
+        food.position = GridPos(5, 5)
+        mask_tier2 = env.action_masks()
+        assert list(mask_tier2) == [True, True, True]
+    finally:
+        env.close()
+
+
+def test_maskable_ppo_subprocvecenv_smoke() -> None:
+    import torch
+    from sb3_contrib import MaskablePPO
+    from stable_baselines3.common.vec_env import SubprocVecEnv
+
+    def make_env(i: int):
+        def _init():
+            torch.set_num_threads(1)
+            e = SnakeEnv(
+                render_mode=None,
+                config=GameConfig(grid=GridConfig(10, 10, 3), seed=20 + i),
+                use_tail_bfs=True,
+            )
+            e.reset(seed=20 + i)
+            return e
+
+        return _init
+
+    vec_env = SubprocVecEnv([make_env(0), make_env(1)])
+    try:
+        model = MaskablePPO("MlpPolicy", vec_env, n_steps=64, batch_size=32, device="cpu", seed=1)
+        model.learn(total_timesteps=128)
+    finally:
+        vec_env.close()

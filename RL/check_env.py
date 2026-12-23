@@ -18,10 +18,15 @@ def main() -> None:
                 f"obs shape={obs.shape}, dtype={obs.dtype}"
             )
             if use_tail_bfs:
-                print(f"Action space: {env.action_space}, initial info: {info}")
+                print(f"Action space: {env.action_space}, initial info keys: {sorted(info.keys())}")
                 total_reward = 0.0
                 for step_idx in range(25):
-                    action = env.action_space.sample()
+                    mask = env.action_masks()
+                    assert mask.shape == (3,) and mask.dtype == bool and bool(mask.any()), (
+                        f"Invalid action mask: {mask}"
+                    )
+                    valid_actions = [i for i, ok in enumerate(mask) if ok]
+                    action = int(env.np_random.choice(valid_actions))
                     obs, reward, terminated, truncated, info = env.step(action)
                     total_reward += reward
                     if terminated or truncated:
@@ -31,7 +36,10 @@ def main() -> None:
                         )
                         obs, info = env.reset()
                         break
-                print(f"Random rollout smoke check passed (cumulative reward: {total_reward:.2f}).")
+                print(
+                    f"Action masks & rollout check passed (last mask={mask.tolist()}, "
+                    f"cumulative reward={total_reward:.2f})."
+                )
         finally:
             env.close()
 

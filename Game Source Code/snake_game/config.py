@@ -19,7 +19,7 @@ class GridConfig:
 class TimingConfig:
     """Simulation tick rate and display refresh rate."""
 
-    ticks_per_second: float = 6.0
+    ticks_per_second: float = 10.0
     render_fps: int = 60
     max_frame_seconds: float = 0.25
 

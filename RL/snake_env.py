@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import deque
 import ctypes
 from dataclasses import dataclass
 import os
@@ -139,6 +138,12 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         self._ate_apple_this_step: bool = False
         self._app.events.subscribe(AppleEatenEvent, self._on_apple_eaten)
 
+        # Border-padded grid template & per-state cache for fast equivalent BFS metrics.
+        self._bfs_template_dims: tuple[int, int] | None = None
+        self._bfs_template: bytearray = bytearray()
+        self._metrics_cache_key: Any = None
+        self._metrics_cache_val: tuple[tuple[bool, float, float], ...] = ()
+
         # Lazy-initialized pygame rendering objects (never created when render_mode is None).
         self._window: Any = None
         self._clock: Any = None
@@ -268,23 +273,25 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         food: FoodItem | None,
     ) -> list[float]:
         """Cast 8-direction rays returning [1/wall_dist, 1/body_dist, 1/food_dist] per ray."""
-        body_set = set(list(snake.segments)[1:])
-        food_pos = food.position if food is not None else None
+        body_set = {(seg.x, seg.y) for seg in list(snake.segments)[1:]}
+        food_xy = (food.position.x, food.position.y) if food is not None else None
         head = snake.head
+        hx, hy = head.x, head.y
+        w, h = bounds.width, bounds.height
         features: list[float] = []
 
         for dx, dy in _RAY_DIRS:
             step = 1
-            x = head.x + dx
-            y = head.y + dy
+            x = hx + dx
+            y = hy + dy
             body_inv = 0.0
             food_inv = 0.0
 
-            while 0 <= x < bounds.width and 0 <= y < bounds.height:
-                pos = GridPos(x, y)
+            while 0 <= x < w and 0 <= y < h:
+                pos = (x, y)
                 if body_inv == 0.0 and pos in body_set:
                     body_inv = 1.0 / step
-                if food_inv == 0.0 and food_pos is not None and pos == food_pos:
+                if food_inv == 0.0 and food_xy is not None and pos == food_xy:
                     food_inv = 1.0 / step
                 step += 1
                 x += dx
@@ -294,6 +301,85 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
             features.extend((wall_inv, body_inv, food_inv))
 
         return features
+
+    def _get_bfs_template(self, w: int, h: int) -> tuple[bytearray, int]:
+        """Return a (w+2)x(h+2) bytearray template with 1-cell solid outer border and its stride."""
+        stride = w + 2
+        if self._bfs_template_dims != (w, h):
+            tmpl = bytearray(stride * (h + 2))
+            for x in range(stride):
+                tmpl[x] = 1
+                tmpl[(h + 1) * stride + x] = 1
+            for y in range(1, h + 1):
+                row_start = y * stride
+                tmpl[row_start] = 1
+                tmpl[row_start + w + 1] = 1
+            self._bfs_template_dims = (w, h)
+            self._bfs_template = tmpl
+        return self._bfs_template, stride
+
+    def _run_padded_bfs(
+        self,
+        bounds: GridBounds,
+        snake: SnakeBody,
+        start: GridPos,
+        will_grow: bool,
+    ) -> tuple[float, float, bytearray]:
+        """Run a single border-padded BFS and return (flood_frac, tail_reach, visited_grid)."""
+        w = bounds.width
+        h = bounds.height
+        tmpl, stride = self._get_bfs_template(w, h)
+        grid = tmpl.copy()
+
+        segments = list(snake.segments)
+        blocked_segments = segments if will_grow else segments[:-1]
+        total_free = max(1, (w * h) - len(blocked_segments))
+
+        for seg in blocked_segments:
+            grid[(seg.y + 1) * stride + (seg.x + 1)] = 1
+
+        tail = snake.tail
+        tail_idx = (tail.y + 1) * stride + (tail.x + 1)
+        start_idx = (start.y + 1) * stride + (start.x + 1)
+
+        grid[start_idx] = 2
+        queue = [start_idx]
+        q_append = queue.append
+        qi = 0
+
+        while qi < len(queue):
+            idx = queue[qi]
+            qi += 1
+            n_idx = idx - 1
+            if not grid[n_idx]:
+                grid[n_idx] = 2
+                q_append(n_idx)
+            n_idx = idx + 1
+            if not grid[n_idx]:
+                grid[n_idx] = 2
+                q_append(n_idx)
+            n_idx = idx - stride
+            if not grid[n_idx]:
+                grid[n_idx] = 2
+                q_append(n_idx)
+            n_idx = idx + stride
+            if not grid[n_idx]:
+                grid[n_idx] = 2
+                q_append(n_idx)
+
+        reachable = len(queue)
+        if not will_grow:
+            reached_tail = grid[tail_idx] == 2
+        else:
+            # While eating, tail stays solid for 1 tick; require >=2 open tiles and a visited neighbor of tail.
+            reached_tail = reachable >= 2 and (
+                grid[tail_idx - 1] == 2
+                or grid[tail_idx + 1] == 2
+                or grid[tail_idx - stride] == 2
+                or grid[tail_idx + stride] == 2
+            )
+
+        return min(1.0, reachable / total_free), (1.0 if reached_tail else 0.0), grid
 
     def _flood_and_tail_metrics(
         self,
@@ -311,64 +397,66 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         if check_self_collision(start, snake.segments, will_grow=will_grow):
             return 0.0, 0.0
 
-        w = bounds.width
-        h = bounds.height
-        total_cells = w * h
-        blocked_segments = list(snake.segments) if will_grow else list(snake.segments)[:-1]
-        total_free = max(1, total_cells - len(blocked_segments))
+        flood_frac, tail_reach, _ = self._run_padded_bfs(bounds, snake, start, will_grow)
+        return flood_frac, tail_reach
 
-        # Flat bytearray grid: 0 = unvisited/open, 1 = visited or blocked.
-        # Tail tip is excluded from blocked_segments (walkable) unless will_grow is True.
-        grid = bytearray(total_cells)
-        for seg in blocked_segments:
-            grid[seg.y * w + seg.x] = 1
+    def _compute_candidate_metrics(
+        self,
+        bounds: GridBounds,
+        snake: SnakeBody,
+        food: FoodItem | None,
+    ) -> tuple[tuple[bool, float, float], ...]:
+        """Return ((is_collision, flood_frac, tail_reach), ...) for [straight, right, left], cached per state."""
+        session = self._app.resources.require(GameSessionState)
+        food_pos = food.position if food is not None else None
+        cache_key = (
+            id(self._app.world),
+            bounds.width,
+            bounds.height,
+            session.ticks,
+            snake.direction,
+            snake.pending_growth,
+            food_pos,
+            tuple(snake.segments),
+        )
+        if self._metrics_cache_key == cache_key:
+            return self._metrics_cache_val
 
-        tail = snake.tail
-        tail_idx = tail.y * w + tail.x
-        start_idx = start.y * w + start.x
-        reached_tail = (not will_grow) and (start_idx == tail_idx)
+        stride = bounds.width + 2
+        heading = snake.direction
+        # Store prior BFS runs for same-tick connected-component reuse: (will_grow, grid, flood_frac, tail_reach)
+        prior_bfs: list[tuple[bool, bytearray, float, float]] = []
+        results: list[tuple[bool, float, float]] = []
 
-        grid[start_idx] = 1
-        queue: deque[int] = deque((start_idx,))
-        reachable = 1
+        for action_idx in (0, 1, 2):
+            cand_dir = self._resolve_relative_direction(heading, action_idx)
+            start = snake.head.moved(cand_dir)
+            if not is_within_bounds(start, bounds):
+                results.append((True, 0.0, 0.0))
+                continue
 
-        while queue:
-            idx = queue.popleft()
-            cy, cx = divmod(idx, w)
-            if cx > 0:
-                n_idx = idx - 1
-                if not grid[n_idx]:
-                    grid[n_idx] = 1
-                    queue.append(n_idx)
-                    reachable += 1
-                    if n_idx == tail_idx:
-                        reached_tail = True
-            if cx + 1 < w:
-                n_idx = idx + 1
-                if not grid[n_idx]:
-                    grid[n_idx] = 1
-                    queue.append(n_idx)
-                    reachable += 1
-                    if n_idx == tail_idx:
-                        reached_tail = True
-            if cy > 0:
-                n_idx = idx - w
-                if not grid[n_idx]:
-                    grid[n_idx] = 1
-                    queue.append(n_idx)
-                    reachable += 1
-                    if n_idx == tail_idx:
-                        reached_tail = True
-            if cy + 1 < h:
-                n_idx = idx + w
-                if not grid[n_idx]:
-                    grid[n_idx] = 1
-                    queue.append(n_idx)
-                    reachable += 1
-                    if n_idx == tail_idx:
-                        reached_tail = True
+            will_grow = (food_pos is not None and start == food_pos) or snake.pending_growth > 0
+            if check_self_collision(start, snake.segments, will_grow=will_grow):
+                results.append((True, 0.0, 0.0))
+                continue
 
-        return min(1.0, reachable / total_free), (1.0 if reached_tail else 0.0)
+            start_idx = (start.y + 1) * stride + (start.x + 1)
+            reused = False
+            for prev_grow, prev_grid, prev_f, prev_t in prior_bfs:
+                if prev_grow == will_grow and prev_grid[start_idx] == 2:
+                    results.append((False, prev_f, prev_t))
+                    reused = True
+                    break
+
+            if not reused:
+                f_frac, t_reach, grid = self._run_padded_bfs(bounds, snake, start, will_grow)
+                prior_bfs.append((will_grow, grid, f_frac, t_reach))
+                results.append((False, f_frac, t_reach))
+
+        cached = tuple(results)
+        self._metrics_cache_key = cache_key
+        self._metrics_cache_val = cached
+        return cached
 
     def _get_obs(self) -> np.ndarray:
         bounds = self._app.resources.require(GridBounds)
@@ -392,19 +480,41 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
             float(food is not None and food.position.y > snake.head.y),
         )
 
-        f_s, t_s = self._flood_and_tail_metrics(bounds, snake, food, heading)
-        f_r, t_r = self._flood_and_tail_metrics(
-            bounds, snake, food, self._resolve_relative_direction(heading, 1)
-        )
-        f_l, t_l = self._flood_and_tail_metrics(
-            bounds, snake, food, self._resolve_relative_direction(heading, 2)
-        )
+        (_, f_s, t_s), (_, f_r, t_r), (_, f_l, t_l) = self._compute_candidate_metrics(bounds, snake, food)
 
         features = [*ray_features, *dir_flags, *food_flags, f_s, f_r, f_l]
         if self.use_tail_bfs:
             features.extend((t_s, t_r, t_l))
 
         return np.array(features, dtype=np.float32)
+
+    def action_masks(self) -> np.ndarray:
+        """Return valid relative actions [straight, right, left] as shape (3,) bool mask."""
+        bounds = self._app.resources.require(GridBounds)
+        snake = self._get_snake()
+        food = self._get_food()
+
+        metrics = self._compute_candidate_metrics(bounds, snake, food)
+        collides = [m[0] for m in metrics]
+        flood_fracs = [m[1] for m in metrics]
+        tail_reaches = [m[2] for m in metrics]
+
+        primary = [not collides[i] and tail_reaches[i] >= 0.5 for i in range(3)]
+        if any(primary):
+            return np.array(primary, dtype=bool)
+
+        # Fallback Tier 1: no move reaches the tail; keep non-collision moves with max flood fill.
+        non_colliding_indices = [i for i in range(3) if not collides[i]]
+        if non_colliding_indices:
+            max_flood = max(flood_fracs[i] for i in non_colliding_indices)
+            tier1 = [
+                (not collides[i]) and (flood_fracs[i] >= max_flood - 1e-9)
+                for i in range(3)
+            ]
+            return np.array(tier1, dtype=bool)
+
+        # Fallback Tier 2: all 3 moves are immediate collisions; allow all to avoid empty mask crash.
+        return np.array([True, True, True], dtype=bool)
 
     def _get_info(self) -> dict[str, Any]:
         session = self._app.resources.require(GameSessionState)
@@ -415,6 +525,7 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
             "ticks": session.ticks,
             "steps_without_food": self._steps_without_food,
             "death_reason": session.death_reason.name,
+            "action_mask": self.action_masks(),
         }
 
     def _get_snake(self) -> SnakeBody:
