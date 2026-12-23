@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import zipfile
 
+from gymnasium import spaces
 from sb3_contrib import MaskablePPO
 from stable_baselines3 import PPO
 
@@ -50,6 +51,15 @@ def _is_maskable_checkpoint(model_zip: Path) -> bool:
     return False
 
 
+def _infer_env_flags(obs_space: spaces.Space) -> tuple[bool, bool, bool]:
+    """Infer (use_tail_bfs, use_food_bfs, use_cnn_grid) from loaded model observation space."""
+    if isinstance(obs_space, spaces.Dict):
+        vec_dim = int(obs_space["vec"].shape[0])
+        return (vec_dim >= 38, vec_dim >= 41, True)
+    vec_dim = int(obs_space.shape[0])
+    return (vec_dim >= 38, vec_dim >= 41, False)
+
+
 def main() -> None:
     args = parse_args()
     model_zip = args.model if args.model.suffix == ".zip" else Path(f"{args.model}.zip")
@@ -64,8 +74,13 @@ def main() -> None:
         if is_maskable
         else PPO.load(str(args.model), device="cpu")
     )
-    use_tail_bfs = model.observation_space.shape == (38,)
-    env = SnakeEnv(render_mode="human", use_tail_bfs=use_tail_bfs)
+    use_tail_bfs, use_food_bfs, use_cnn_grid = _infer_env_flags(model.observation_space)
+    env = SnakeEnv(
+        render_mode="human",
+        use_tail_bfs=use_tail_bfs,
+        use_food_bfs=use_food_bfs,
+        use_cnn_grid=use_cnn_grid,
+    )
 
     episode = 0
     try:

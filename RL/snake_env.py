@@ -80,10 +80,11 @@ class RewardConfig:
     farther: float = -0.1
     starvation: float = -5.0
     starvation_multiplier: int = 100
+    step_penalty: float = 0.0
 
 
-class SnakeEnv(gym.Env[np.ndarray, int]):
-    """Gymnasium Env for the classic Snake simulation using relative actions and 35-dim state."""
+class SnakeEnv(gym.Env[np.ndarray | dict[str, np.ndarray], int]):
+    """Gymnasium Env for the classic Snake simulation with relative actions (35/38/41-dim or Dict)."""
 
     metadata: dict[str, Any] = {
         "render_modes": ["human", "rgb_array"],
@@ -96,6 +97,8 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         config: GameConfig | None = None,
         reward_config: RewardConfig | None = None,
         use_tail_bfs: bool = False,
+        use_food_bfs: bool = False,
+        use_cnn_grid: bool = False,
     ) -> None:
         super().__init__()
         if render_mode is not None and render_mode not in self.metadata["render_modes"]:
@@ -107,6 +110,8 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         self.config = config or GameConfig()
         self.reward_config = reward_config or RewardConfig()
         self.use_tail_bfs = use_tail_bfs
+        self.use_food_bfs = use_food_bfs
+        self.use_cnn_grid = use_cnn_grid
         self.metadata = {
             "render_modes": ["human", "rgb_array"],
             "render_fps": max(1, int(round(self.config.timing.ticks_per_second))),
@@ -114,19 +119,35 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
 
         # Relative actions: 0 = straight, 1 = right, 2 = left
         self.action_space = spaces.Discrete(3)
-        # 35-dim (v2) or 38-dim (v3) float32 vector in [0.0, 1.0]:
+        # Vector feature breakdown in [0.0, 1.0]:
         #   [0..23]  : 8-direction raycasts x 3 (1/wall_dist, 1/body_dist, 1/food_dist)
         #   [24..27] : 4 one-hot direction flags (left, right, up, down)
         #   [28..31] : 4 food-relative direction flags (left, right, up, down)
         #   [32..34] : 3 BFS flood-fill reachable-space fractions (straight, right, left)
-        #   [35..37] : (when use_tail_bfs=True) 3 binary tail-reachability BFS flags (straight, right, left)
-        obs_dim = 38 if self.use_tail_bfs else 35
-        self.observation_space = spaces.Box(
+        #   [35..37] : (when use_tail_bfs=True) 3 binary tail-reachability BFS flags
+        #   [38..40] : (when use_food_bfs=True) 3 normalized BFS shortest-path-to-food distances
+        vec_dim = 35 + (3 if self.use_tail_bfs else 0) + (3 if self.use_food_bfs else 0)
+        vec_space = spaces.Box(
             low=0.0,
             high=1.0,
-            shape=(obs_dim,),
+            shape=(vec_dim,),
             dtype=np.float32,
         )
+        if self.use_cnn_grid:
+            h, w = self.config.grid.height, self.config.grid.width
+            self.observation_space = spaces.Dict(
+                {
+                    "grid": spaces.Box(
+                        low=0.0,
+                        high=1.0,
+                        shape=(3, h, w),
+                        dtype=np.float32,
+                    ),
+                    "vec": vec_space,
+                }
+            )
+        else:
+            self.observation_space = vec_space
 
         self._app = App()
         self._sim = SnakeSimulationPlugin(self.config)
@@ -138,11 +159,13 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         self._ate_apple_this_step: bool = False
         self._app.events.subscribe(AppleEatenEvent, self._on_apple_eaten)
 
-        # Border-padded grid template & per-state cache for fast equivalent BFS metrics.
+        # Border-padded grid template & per-state caches for fast equivalent BFS metrics.
         self._bfs_template_dims: tuple[int, int] | None = None
         self._bfs_template: bytearray = bytearray()
         self._metrics_cache_key: Any = None
         self._metrics_cache_val: tuple[tuple[bool, float, float], ...] = ()
+        self._food_dist_cache_key: Any = None
+        self._food_dist_cache_val: tuple[float, float, float] = (1.0, 1.0, 1.0)
 
         # Lazy-initialized pygame rendering objects (never created when render_mode is None).
         self._window: Any = None
@@ -226,12 +249,14 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
             if self._steps_without_food >= max_starvation_steps:
                 truncated = True
                 reward = self.reward_config.starvation
-            elif food is not None:
-                new_dist = abs(snake.head.x - food.position.x) + abs(snake.head.y - food.position.y)
-                if new_dist < prev_dist:
-                    reward = self.reward_config.closer
-                elif new_dist > prev_dist:
-                    reward = self.reward_config.farther
+            else:
+                if food is not None:
+                    new_dist = abs(snake.head.x - food.position.x) + abs(snake.head.y - food.position.y)
+                    if new_dist < prev_dist:
+                        reward = self.reward_config.closer
+                    elif new_dist > prev_dist:
+                        reward = self.reward_config.farther
+                reward += self.reward_config.step_penalty
 
         if self.render_mode == "human":
             self._render_frame()
@@ -458,7 +483,111 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         self._metrics_cache_val = cached
         return cached
 
-    def _get_obs(self) -> np.ndarray:
+    def _compute_food_bfs_distances(
+        self,
+        bounds: GridBounds,
+        snake: SnakeBody,
+        food: FoodItem | None,
+    ) -> tuple[float, float, float]:
+        """Compute normalized BFS shortest-path distance to food for [straight, right, left]."""
+        if food is None:
+            return (1.0, 1.0, 1.0)
+
+        session = self._app.resources.require(GameSessionState)
+        food_pos = food.position
+        cache_key = (
+            id(self._app.world),
+            bounds.width,
+            bounds.height,
+            session.ticks,
+            snake.direction,
+            snake.pending_growth,
+            food_pos,
+            tuple(snake.segments),
+        )
+        if self._food_dist_cache_key == cache_key:
+            return self._food_dist_cache_val
+
+        w, h = bounds.width, bounds.height
+        tmpl, stride = self._get_bfs_template(w, h)
+        norm = float(max(1, w * h))
+        heading = snake.direction
+
+        results = [1.0, 1.0, 1.0]
+        target_indices: dict[int, int] = {}
+
+        for action_idx in (0, 1, 2):
+            cand_dir = self._resolve_relative_direction(heading, action_idx)
+            start = snake.head.moved(cand_dir)
+            if not is_within_bounds(start, bounds):
+                continue
+            will_grow = (start == food_pos) or snake.pending_growth > 0
+            if check_self_collision(start, snake.segments, will_grow=will_grow):
+                continue
+            if start == food_pos:
+                results[action_idx] = 0.0
+            else:
+                target_indices[(start.y + 1) * stride + (start.x + 1)] = action_idx
+
+        if target_indices:
+            grid = tmpl.copy()
+            segments = list(snake.segments)
+            blocked_segments = segments if snake.pending_growth > 0 else segments[:-1]
+            for seg in blocked_segments:
+                grid[(seg.y + 1) * stride + (seg.x + 1)] = 1
+
+            food_idx = (food_pos.y + 1) * stride + (food_pos.x + 1)
+            grid[food_idx] = 2
+            frontier = [food_idx]
+            depth = 0
+            remaining = len(target_indices)
+
+            # Reverse level-by-level BFS from food discovers exact distance to all open starts simultaneously.
+            while frontier and remaining > 0:
+                depth += 1
+                next_frontier: list[int] = []
+                nf_append = next_frontier.append
+                for idx in frontier:
+                    for n_idx in (idx - 1, idx + 1, idx - stride, idx + stride):
+                        if not grid[n_idx]:
+                            grid[n_idx] = 2
+                            nf_append(n_idx)
+                            a_idx = target_indices.get(n_idx)
+                            if a_idx is not None:
+                                results[a_idx] = min(1.0, depth / norm)
+                                remaining -= 1
+                frontier = next_frontier
+
+        cached = (float(results[0]), float(results[1]), float(results[2]))
+        self._food_dist_cache_key = cache_key
+        self._food_dist_cache_val = cached
+        return cached
+
+    def _build_spatial_grid(
+        self,
+        bounds: GridBounds,
+        snake: SnakeBody,
+        food: FoodItem | None,
+    ) -> np.ndarray:
+        """Build a (3, H, W) float32 grid: [head, food, linear neck->tail body-age gradient]."""
+        grid = np.zeros((3, bounds.height, bounds.width), dtype=np.float32)
+        head = snake.head
+        grid[0, head.y, head.x] = 1.0
+        if food is not None:
+            grid[1, food.position.y, food.position.x] = 1.0
+
+        body = list(snake.segments)[1:]
+        n_body = len(body)
+        if n_body == 1:
+            seg = body[0]
+            grid[2, seg.y, seg.x] = 1.0
+        elif n_body > 1:
+            denom = n_body - 1
+            for idx, seg in enumerate(body):
+                grid[2, seg.y, seg.x] = np.float32(1.0 - 0.95 * (idx / denom))
+        return grid
+
+    def _get_obs(self) -> np.ndarray | dict[str, np.ndarray]:
         bounds = self._app.resources.require(GridBounds)
         snake = self._get_snake()
         food = self._get_food()
@@ -485,8 +614,17 @@ class SnakeEnv(gym.Env[np.ndarray, int]):
         features = [*ray_features, *dir_flags, *food_flags, f_s, f_r, f_l]
         if self.use_tail_bfs:
             features.extend((t_s, t_r, t_l))
+        if self.use_food_bfs:
+            d_s, d_r, d_l = self._compute_food_bfs_distances(bounds, snake, food)
+            features.extend((d_s, d_r, d_l))
 
-        return np.array(features, dtype=np.float32)
+        vec = np.array(features, dtype=np.float32)
+        if self.use_cnn_grid:
+            return {
+                "grid": self._build_spatial_grid(bounds, snake, food),
+                "vec": vec,
+            }
+        return vec
 
     def action_masks(self) -> np.ndarray:
         """Return valid relative actions [straight, right, left] as shape (3,) bool mask."""

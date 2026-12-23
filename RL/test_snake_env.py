@@ -422,3 +422,169 @@ def test_maskable_ppo_subprocvecenv_smoke() -> None:
         model.learn(total_timesteps=128)
     finally:
         vec_env.close()
+
+
+def test_food_bfs_shortest_path_features() -> None:
+    env = SnakeEnv(
+        render_mode=None,
+        config=GameConfig(grid=GridConfig(6, 6, 3), seed=7),
+        use_tail_bfs=True,
+        use_food_bfs=True,
+        use_cnn_grid=False,
+    )
+    try:
+        obs, _ = env.reset(seed=7)
+        assert obs.shape == (41,) and obs.dtype == np.float32
+        snake = env._get_snake()
+        food = env._get_food()
+        assert food is not None
+
+        # 1. Eating move returns 0.0; non-eating open moves return small positive distance.
+        snake.direction = Direction.RIGHT
+        snake.segments.clear()
+        snake.segments.extend([GridPos(2, 2), GridPos(1, 2), GridPos(0, 2)])
+        food.position = GridPos(3, 2)  # straight ahead -> eats on this tick!
+        obs = env._get_obs()
+        assert obs[38] == 0.0
+        assert 0.0 < obs[39] < 1.0
+        assert 0.0 < obs[40] < 1.0
+
+        # 2. Detour around vertical body wall makes blocked-side BFS distance larger than open side:
+        # Head=(2,2) facing UP: straight=(2,1), right=(3,2), left=(1,2)
+        # Body wall separates straight/left from right: (2,2)->(2,3)->(2,4)->(3,4) and food at (4,2)?
+        # Wait put body wall at (3,1) and (3,2) via:
+        # (2,2)[H]->(3,2)->(3,1)->(3,0) ... wait head facing RIGHT:
+        # Put wall along col 3 rows 0..3 from (2,2)[H]->(2,3)->(3,3)->(3,2)->(3,1)->(3,0) while facing LEFT?
+        # Easier: head=(2,2) facing UP, body=(2,3)->(1,3)->(1,2)->(1,1)->(1,0):
+        # Wait: Left=(1,2) collides -> 1.0! Straight=(2,1) vs Right=(3,2) with food at (3,0):
+        # Right=(3,2) reaches (3,0) in 2 steps (3,1)->(3,0), whereas Straight=(2,1) reaches (3,0) in 2 steps (2,0)->(3,0).
+        # With food at (3,3) and (2,2) facing UP:
+        # Right=(3,2) is 1 step from (3,3), Straight=(2,1) must go around (3,1)->(3,2)->(3,3) = 3 steps!
+        snake.direction = Direction.UP
+        snake.segments.clear()
+        snake.segments.extend([GridPos(2, 2), GridPos(2, 3), GridPos(1, 3), GridPos(1, 2), GridPos(0, 2)])
+        food.position = GridPos(3, 3)
+        obs_detour = env._get_obs()
+        # Left=(1,2) is solid non-tail body collision -> 1.0; Straight=(2,1) > Right=(3,2) -> 3/36 vs 1/36
+        assert np.isclose(obs_detour[38], 3.0 / 36.0)
+        assert np.isclose(obs_detour[39], 1.0 / 36.0)
+        assert obs_detour[40] == 1.0
+
+        # 3. Sealed food pocket unreachable from open outside -> 1.0
+        snake.direction = Direction.RIGHT
+        snake.segments.clear()
+        snake.segments.extend(
+            [
+                GridPos(0, 2),
+                GridPos(0, 3),
+                GridPos(1, 3),
+                GridPos(2, 3),
+                GridPos(3, 3),
+                GridPos(4, 3),
+                GridPos(5, 3),
+                GridPos(5, 4),
+                GridPos(5, 5),
+            ]
+        )
+        food.position = GridPos(1, 5)
+        obs_sealed = env._get_obs()
+        assert obs_sealed[38] == 1.0
+        assert obs_sealed[39] == 1.0
+        assert obs_sealed[40] == 1.0
+    finally:
+        env.close()
+
+
+def test_spatial_grid_channels_and_body_age_gradient() -> None:
+    env = SnakeEnv(
+        render_mode=None,
+        config=GameConfig(grid=GridConfig(8, 8, 3), seed=8),
+        use_tail_bfs=True,
+        use_food_bfs=True,
+        use_cnn_grid=True,
+    )
+    try:
+        check_env(env, warn=True)
+        obs, _ = env.reset(seed=8)
+        assert isinstance(obs, dict)
+        assert obs["grid"].shape == (3, 8, 8) and obs["grid"].dtype == np.float32
+        assert obs["vec"].shape == (41,) and obs["vec"].dtype == np.float32
+
+        snake = env._get_snake()
+        food = env._get_food()
+        assert food is not None
+
+        snake.direction = Direction.RIGHT
+        snake.segments.clear()
+        snake.segments.extend([GridPos(4, 3), GridPos(3, 3), GridPos(2, 3), GridPos(1, 3), GridPos(1, 4)])
+        food.position = GridPos(6, 5)
+
+        obs = env._get_obs()
+        assert isinstance(obs, dict)
+        g = obs["grid"]
+        assert g.min() >= 0.0 and g.max() <= 1.0
+
+        # Channel 0: Head at (y=3, x=4) = 1.0, sum == 1.0
+        assert g[0, 3, 4] == 1.0 and np.isclose(g[0].sum(), 1.0)
+        # Channel 1: Food at (y=5, x=6) = 1.0, sum == 1.0
+        assert g[1, 5, 6] == 1.0 and np.isclose(g[1].sum(), 1.0)
+        # Channel 2: Body gradient linearly decays from 1.0 (neck at (3,3)) down to 0.05 (tail at (1,4))
+        assert np.isclose(g[2, 3, 3], 1.0)
+        assert np.isclose(g[2, 3, 2], 1.0 - 0.95 / 3.0)
+        assert np.isclose(g[2, 3, 1], 1.0 - 2.0 * 0.95 / 3.0)
+        assert np.isclose(g[2, 4, 1], 0.05)
+        assert g[2, 3, 4] == 0.0  # head cell is 0 in body-age channel
+    finally:
+        env.close()
+
+
+def test_maskable_ppo_multi_input_subprocvecenv_smoke() -> None:
+    import torch
+    from sb3_contrib import MaskablePPO
+    from stable_baselines3.common.vec_env import SubprocVecEnv
+    from train_v5 import SnakeMultiInputExtractor
+
+    cfg = RewardConfig(
+        eat_apple=16.77,
+        collision=-10.35,
+        closer=0.09,
+        farther=-0.146,
+        starvation=-8.36,
+        starvation_multiplier=200,
+        step_penalty=-0.01,
+    )
+
+    def make_env(i: int):
+        def _init():
+            torch.set_num_threads(1)
+            e = SnakeEnv(
+                render_mode=None,
+                config=GameConfig(grid=GridConfig(12, 12, 3), seed=30 + i),
+                reward_config=cfg,
+                use_tail_bfs=True,
+                use_food_bfs=True,
+                use_cnn_grid=True,
+            )
+            e.reset(seed=30 + i)
+            return e
+
+        return _init
+
+    vec_env = SubprocVecEnv([make_env(0), make_env(1)])
+    try:
+        model = MaskablePPO(
+            "MultiInputPolicy",
+            vec_env,
+            n_steps=64,
+            batch_size=32,
+            device="cpu",
+            seed=1,
+            policy_kwargs=dict(
+                features_extractor_class=SnakeMultiInputExtractor,
+                normalize_images=False,
+                net_arch=[64, 64],
+            ),
+        )
+        model.learn(total_timesteps=128)
+    finally:
+        vec_env.close()
