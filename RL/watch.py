@@ -11,7 +11,8 @@ from gymnasium import spaces
 from sb3_contrib import MaskablePPO
 from stable_baselines3 import PPO
 
-from snake_env import SnakeEnv
+from loop_breaker import InferenceLoopBreaker
+from snake_env import RewardConfig, SnakeEnv
 
 _RL_DIR = Path(__file__).resolve().parent
 _DEFAULT_MODEL_PATH = _RL_DIR / "models" / "ppo_snake_best"
@@ -35,6 +36,17 @@ def parse_args() -> argparse.Namespace:
         "--maskable",
         action="store_true",
         help="Force loading with MaskablePPO (auto-detected from model zip by default).",
+    )
+    parser.add_argument(
+        "--adaptive-starvation",
+        action="store_true",
+        help="Enable v4.2 adaptive starvation floor (length >= 600 -> min 250,000 steps).",
+    )
+    parser.add_argument(
+        "--loop-breaker",
+        choices=("none", "stochastic", "food_bfs"),
+        default="none",
+        help="Inference loop-breaker strategy when repeating states or stagnating (default: none).",
     )
     return parser.parse_args()
 
@@ -75,36 +87,51 @@ def main() -> None:
         else PPO.load(str(args.model), device="cpu")
     )
     use_tail_bfs, use_food_bfs, use_cnn_grid = _infer_env_flags(model.observation_space)
+    reward_config = (
+        RewardConfig(
+            starvation_multiplier=120,
+            adaptive_starvation_threshold=600,
+            adaptive_starvation_floor=250_000,
+        )
+        if args.adaptive_starvation
+        else None
+    )
     env = SnakeEnv(
         render_mode="human",
+        reward_config=reward_config,
         use_tail_bfs=use_tail_bfs,
         use_food_bfs=use_food_bfs,
         use_cnn_grid=use_cnn_grid,
     )
 
+    breaker = InferenceLoopBreaker(strategy=args.loop_breaker)
     episode = 0
     try:
         while args.episodes == 0 or episode < args.episodes:
             obs, info = env.reset()
+            breaker.reset()
             episode += 1
             done = False
             while not done and not env.user_quit_requested:
                 if is_maskable:
-                    action, _states = model.predict(
-                        obs,
-                        deterministic=True,
-                        action_masks=env.action_masks(),
-                    )
+                    action = breaker.select_action(model, env, obs, action_mask=env.action_masks())
                 else:
-                    action, _states = model.predict(obs, deterministic=True)
-                obs, _reward, terminated, truncated, info = env.step(int(action))
+                    action_val, _states = model.predict(obs, deterministic=True)
+                    action = int(action_val)
+                obs, _reward, terminated, truncated, info = env.step(action)
+                breaker.observe_step(info)
                 done = terminated or truncated
 
             if env.user_quit_requested:
                 break
+            extra = (
+                f" | LoopTriggers: {breaker.triggers_fired}"
+                if args.loop_breaker != "none"
+                else ""
+            )
             print(
                 f"Episode {episode} finished | Score: {info['score']} | "
-                f"Length: {info['snake_length']} | Reason: {info['death_reason']}"
+                f"Length: {info['snake_length']} | Reason: {info['death_reason']}{extra}"
             )
     finally:
         env.close()

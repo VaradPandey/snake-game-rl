@@ -81,6 +81,8 @@ class RewardConfig:
     starvation: float = -5.0
     starvation_multiplier: int = 100
     step_penalty: float = 0.0
+    adaptive_starvation_threshold: int | None = None
+    adaptive_starvation_floor: int = 0
 
 
 class SnakeEnv(gym.Env[np.ndarray | dict[str, np.ndarray], int]):
@@ -246,6 +248,12 @@ class SnakeEnv(gym.Env[np.ndarray | dict[str, np.ndarray], int]):
         else:
             self._steps_without_food += 1
             max_starvation_steps = self.reward_config.starvation_multiplier * snake.length
+            threshold = self.reward_config.adaptive_starvation_threshold
+            if threshold is not None and snake.length >= threshold:
+                max_starvation_steps = max(
+                    max_starvation_steps,
+                    self.reward_config.adaptive_starvation_floor,
+                )
             if self._steps_without_food >= max_starvation_steps:
                 truncated = True
                 reward = self.reward_config.starvation
@@ -663,6 +671,7 @@ class SnakeEnv(gym.Env[np.ndarray | dict[str, np.ndarray], int]):
             "ticks": session.ticks,
             "steps_without_food": self._steps_without_food,
             "death_reason": session.death_reason.name,
+            "won": session.phase is GamePhase.WON,
             "action_mask": self.action_masks(),
         }
 

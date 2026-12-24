@@ -588,3 +588,92 @@ def test_maskable_ppo_multi_input_subprocvecenv_smoke() -> None:
         model.learn(total_timesteps=128)
     finally:
         vec_env.close()
+
+
+def test_adaptive_starvation_below_and_above_threshold() -> None:
+    rcfg = RewardConfig(
+        starvation=-8.36,
+        starvation_multiplier=120,
+        adaptive_starvation_threshold=600,
+        adaptive_starvation_floor=250_000,
+    )
+    env = SnakeEnv(
+        render_mode=None,
+        config=GameConfig(grid=GridConfig(32, 32, 3), seed=40),
+        reward_config=rcfg,
+    )
+    try:
+        env.reset(seed=40)
+        snake = env._get_snake()
+        food = env._get_food()
+        assert food is not None
+        snake.direction = Direction.RIGHT
+        # 1. Below threshold (length 3 < 600): truncates at 120 * 3 = 360 steps.
+        snake.segments.clear()
+        snake.segments.extend([GridPos(5, 5), GridPos(4, 5), GridPos(3, 5)])
+        food.position = GridPos(0, 0)
+        env._steps_without_food = 120 * 3 - 1
+        _, reward, term, trunc, _ = env.step(0)
+        assert reward == -8.36 and trunc and not term
+
+        # 2. At/above threshold (length 600 >= 600): cap widens to max(120 * 600, 250_000) = 250_000.
+        env.reset(seed=40)
+        snake = env._get_snake()
+        food = env._get_food()
+        assert food is not None
+        snake.direction = Direction.RIGHT
+        # Place a valid 600-tile snake body filling rows 10..28, leaving row 5 open at head (5,5)
+        body: list[GridPos] = [GridPos(5, 5), GridPos(4, 5), GridPos(3, 5)]
+        for y in range(10, 32):
+            xs = range(32) if y % 2 == 0 else range(31, -1, -1)
+            for x in xs:
+                if len(body) < 600:
+                    body.append(GridPos(x, y))
+        snake.segments.clear()
+        snake.segments.extend(body)
+        assert snake.length == 600
+        food.position = GridPos(0, 0)
+
+        # At 120 * 600 = 72,000 steps without food, it must NOT truncate yet.
+        env._steps_without_food = 120 * 600
+        _, _, term, trunc, _ = env.step(0)
+        assert not term and not trunc
+
+        # At 250,000 steps without food, it truncates cleanly.
+        env._steps_without_food = 250_000 - 1
+        _, reward, term, trunc, _ = env.step(0)
+        assert reward == -8.36 and trunc and not term
+    finally:
+        env.close()
+
+
+def test_default_reward_config_preserves_linear_starvation() -> None:
+    rcfg = RewardConfig(starvation=-8.36, starvation_multiplier=120)
+    assert rcfg.adaptive_starvation_threshold is None
+    assert rcfg.adaptive_starvation_floor == 0
+    env = SnakeEnv(
+        render_mode=None,
+        config=GameConfig(grid=GridConfig(32, 32, 3), seed=41),
+        reward_config=rcfg,
+    )
+    try:
+        env.reset(seed=41)
+        snake = env._get_snake()
+        food = env._get_food()
+        assert food is not None
+        snake.direction = Direction.RIGHT
+        body: list[GridPos] = [GridPos(5, 5), GridPos(4, 5), GridPos(3, 5)]
+        for y in range(10, 32):
+            xs = range(32) if y % 2 == 0 else range(31, -1, -1)
+            for x in xs:
+                if len(body) < 600:
+                    body.append(GridPos(x, y))
+        snake.segments.clear()
+        snake.segments.extend(body)
+        food.position = GridPos(0, 0)
+
+        env._steps_without_food = 120 * 600 - 1
+        _, reward, term, trunc, _ = env.step(0)
+        assert reward == -8.36 and trunc and not term
+    finally:
+        env.close()
