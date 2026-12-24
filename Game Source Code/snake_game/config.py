@@ -4,6 +4,22 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+import sys
+
+
+def resolve_bundle_root() -> Path:
+    """Return read-only asset root (PyInstaller _MEIPASS when frozen, else Game Source Code/)."""
+    meipass = getattr(sys, "_MEIPASS", None)
+    if meipass is not None:
+        return Path(meipass)
+    return Path(__file__).resolve().parent.parent
+
+
+def resolve_user_data_dir() -> Path:
+    """Return writable data root (executable directory when frozen, else Game Source Code/)."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parent.parent
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,8 +35,8 @@ class GridConfig:
 class TimingConfig:
     """Simulation tick rate and display refresh rate."""
 
-    ticks_per_second: float = 1000000.0
-    render_fps: int = 60
+    ticks_per_second: float = 6.0
+    render_fps: int = 120
     max_frame_seconds: float = 0.25
 
 
@@ -56,10 +72,13 @@ class GameConfig:
     timing: TimingConfig = field(default_factory=TimingConfig)
     theme: ThemeConfig = field(default_factory=ThemeConfig)
     assets_dir: Path = field(
-        default_factory=lambda: Path(__file__).resolve().parent.parent / "Graphics"
+        default_factory=lambda: resolve_bundle_root() / "Graphics"
+    )
+    ai_models_path: Path = field(
+        default_factory=lambda: resolve_bundle_root() / "assets" / "ai_models.npz"
     )
     highscore_path: Path = field(
-        default_factory=lambda: Path(__file__).resolve().parent.parent / "highscore.json"
+        default_factory=lambda: resolve_user_data_dir() / "highscore.json"
     )
     seed: int | None = None
 
