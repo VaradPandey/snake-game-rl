@@ -1,0 +1,349 @@
+{
+  "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\models\\ppo_snake_v4_1.zip",
+  "stagnation_multiplier": 2.0,
+  "v4_1_baseline": {
+    "mean": 623.3,
+    "min": 104,
+    "max": 892,
+    "mean_ticks": 187132.6,
+    "mean_tpa": 271.93
+  },
+  "strategy_a_stochastic": {
+    "strategy": "stochastic",
+    "eval_seconds": 4625.0,
+    "mean": 962.1,
+    "min": 944,
+    "max": 980,
+    "mean_board_coverage_pct": 94.25,
+    "max_board_coverage_pct": 96.0,
+    "mean_ticks": 876138.5,
+    "mean_tpa": 909.23,
+    "mean_loop_triggers": 74045.2,
+    "wall_deaths": 0,
+    "self_deaths": 0,
+    "starvation_timeouts": 10,
+    "wins": 0,
+    "episodes": [
+      {
+        "seed": 1001,
+        "score": 954,
+        "length": 957,
+        "board_coverage_pct": 93.46,
+        "ticks": 798729,
+        "ticks_per_apple": 837.24,
+        "loop_triggers_fired": 79537,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1002,
+        "score": 980,
+        "length": 983,
+        "board_coverage_pct": 96.0,
+        "ticks": 1101121,
+        "ticks_per_apple": 1123.59,
+        "loop_triggers_fired": 75534,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1003,
+        "score": 948,
+        "length": 951,
+        "board_coverage_pct": 92.87,
+        "ticks": 578445,
+        "ticks_per_apple": 610.17,
+        "loop_triggers_fired": 56029,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1004,
+        "score": 973,
+        "length": 976,
+        "board_coverage_pct": 95.31,
+        "ticks": 1013184,
+        "ticks_per_apple": 1041.3,
+        "loop_triggers_fired": 84403,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1005,
+        "score": 964,
+        "length": 967,
+        "board_coverage_pct": 94.43,
+        "ticks": 580179,
+        "ticks_per_apple": 601.85,
+        "loop_triggers_fired": 37541,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1006,
+        "score": 965,
+        "length": 968,
+        "board_coverage_pct": 94.53,
+        "ticks": 835981,
+        "ticks_per_apple": 866.3,
+        "loop_triggers_fired": 68617,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1007,
+        "score": 944,
+        "length": 947,
+        "board_coverage_pct": 92.48,
+        "ticks": 744025,
+        "ticks_per_apple": 788.16,
+        "loop_triggers_fired": 82868,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1008,
+        "score": 968,
+        "length": 971,
+        "board_coverage_pct": 94.82,
+        "ticks": 1192872,
+        "ticks_per_apple": 1232.31,
+        "loop_triggers_fired": 91574,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1009,
+        "score": 962,
+        "length": 965,
+        "board_coverage_pct": 94.24,
+        "ticks": 808883,
+        "ticks_per_apple": 840.83,
+        "loop_triggers_fired": 63777,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1010,
+        "score": 963,
+        "length": 966,
+        "board_coverage_pct": 94.34,
+        "ticks": 1107966,
+        "ticks_per_apple": 1150.54,
+        "loop_triggers_fired": 100572,
+        "death_reason": "NONE"
+      }
+    ]
+  },
+  "strategy_b_food_bfs": {
+    "strategy": "food_bfs",
+    "eval_seconds": 3359.1,
+    "mean": 933.3,
+    "min": 852,
+    "max": 976,
+    "mean_board_coverage_pct": 91.43,
+    "max_board_coverage_pct": 95.61,
+    "mean_ticks": 691772.4,
+    "mean_tpa": 732.88,
+    "mean_loop_triggers": 69336.4,
+    "wall_deaths": 0,
+    "self_deaths": 0,
+    "starvation_timeouts": 10,
+    "wins": 0,
+    "episodes": [
+      {
+        "seed": 1001,
+        "score": 892,
+        "length": 895,
+        "board_coverage_pct": 87.4,
+        "ticks": 345437,
+        "ticks_per_apple": 387.26,
+        "loop_triggers_fired": 29762,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1002,
+        "score": 940,
+        "length": 943,
+        "board_coverage_pct": 92.09,
+        "ticks": 778558,
+        "ticks_per_apple": 828.25,
+        "loop_triggers_fired": 95916,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1003,
+        "score": 918,
+        "length": 921,
+        "board_coverage_pct": 89.94,
+        "ticks": 467579,
+        "ticks_per_apple": 509.35,
+        "loop_triggers_fired": 44342,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1004,
+        "score": 948,
+        "length": 951,
+        "board_coverage_pct": 92.87,
+        "ticks": 631921,
+        "ticks_per_apple": 666.58,
+        "loop_triggers_fired": 60211,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1005,
+        "score": 976,
+        "length": 979,
+        "board_coverage_pct": 95.61,
+        "ticks": 1213307,
+        "ticks_per_apple": 1243.14,
+        "loop_triggers_fired": 116267,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1006,
+        "score": 925,
+        "length": 928,
+        "board_coverage_pct": 90.62,
+        "ticks": 465165,
+        "ticks_per_apple": 502.88,
+        "loop_triggers_fired": 43040,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1007,
+        "score": 852,
+        "length": 855,
+        "board_coverage_pct": 83.5,
+        "ticks": 400707,
+        "ticks_per_apple": 470.31,
+        "loop_triggers_fired": 43716,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1008,
+        "score": 970,
+        "length": 973,
+        "board_coverage_pct": 95.02,
+        "ticks": 950819,
+        "ticks_per_apple": 980.23,
+        "loop_triggers_fired": 77836,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1009,
+        "score": 952,
+        "length": 955,
+        "board_coverage_pct": 93.26,
+        "ticks": 821369,
+        "ticks_per_apple": 862.78,
+        "loop_triggers_fired": 87065,
+        "death_reason": "NONE"
+      },
+      {
+        "seed": 1010,
+        "score": 960,
+        "length": 963,
+        "board_coverage_pct": 94.04,
+        "ticks": 842862,
+        "ticks_per_apple": 877.98,
+        "loop_triggers_fired": 95209,
+        "death_reason": "NONE"
+      }
+    ]
+  },
+  "per_seed_comparison": [
+    {
+      "seed": 1001,
+      "v4_1_score": 772,
+      "strat_a_score": 954,
+      "strat_a_delta": 182,
+      "strat_b_score": 892,
+      "strat_b_delta": 120,
+      "strat_a_reason": "NONE",
+      "strat_b_reason": "NONE"
+    },
+    {
+      "seed": 1002,
+      "v4_1_score": 892,
+      "strat_a_score": 980,
+      "strat_a_delta": 88,
+      "strat_b_score": 940,
+      "strat_b_delta": 48,
+      "strat_a_reason": "NONE",
+      "strat_b_reason": "NONE"
+    },
+    {
+      "seed": 1003,
+      "v4_1_score": 826,
+      "strat_a_score": 948,
+      "strat_a_delta": 122,
+      "strat_b_score": 918,
+      "strat_b_delta": 92,
+      "strat_a_reason": "NONE",
+      "strat_b_reason": "NONE"
+    },
+    {
+      "seed": 1004,
+      "v4_1_score": 693,
+      "strat_a_score": 973,
+      "strat_a_delta": 280,
+      "strat_b_score": 948,
+      "strat_b_delta": 255,
+      "strat_a_reason": "NONE",
+      "strat_b_reason": "NONE"
+    },
+    {
+      "seed": 1005,
+      "v4_1_score": 605,
+      "strat_a_score": 964,
+      "strat_a_delta": 359,
+      "strat_b_score": 976,
+      "strat_b_delta": 371,
+      "strat_a_reason": "NONE",
+      "strat_b_reason": "NONE"
+    },
+    {
+      "seed": 1006,
+      "v4_1_score": 241,
+      "strat_a_score": 965,
+      "strat_a_delta": 724,
+      "strat_b_score": 925,
+      "strat_b_delta": 684,
+      "strat_a_reason": "NONE",
+      "strat_b_reason": "NONE"
+    },
+    {
+      "seed": 1007,
+      "v4_1_score": 554,
+      "strat_a_score": 944,
+      "strat_a_delta": 390,
+      "strat_b_score": 852,
+      "strat_b_delta": 298,
+      "strat_a_reason": "NONE",
+      "strat_b_reason": "NONE"
+    },
+    {
+      "seed": 1008,
+      "v4_1_score": 802,
+      "strat_a_score": 968,
+      "strat_a_delta": 166,
+      "strat_b_score": 970,
+      "strat_b_delta": 168,
+      "strat_a_reason": "NONE",
+      "strat_b_reason": "NONE"
+    },
+    {
+      "seed": 1009,
+      "v4_1_score": 744,
+      "strat_a_score": 962,
+      "strat_a_delta": 218,
+      "strat_b_score": 952,
+      "strat_b_delta": 208,
+      "strat_a_reason": "NONE",
+      "strat_b_reason": "NONE"
+    },
+    {
+      "seed": 1010,
+      "v4_1_score": 104,
+      "strat_a_score": 963,
+      "strat_a_delta": 859,
+      "strat_b_score": 960,
+      "strat_b_delta": 856,
+      "strat_a_reason": "NONE",
+      "strat_b_reason": "NONE"
+    }
+  ]
+}

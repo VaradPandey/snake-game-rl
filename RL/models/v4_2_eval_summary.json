@@ -1,0 +1,227 @@
+{
+  "model_path": "C:\\Users\\novap\\Downloads\\BlazelMage\\Code\\Reinforcement Learning\\Snake Game\\RL\\models\\ppo_snake_v4_1.zip",
+  "reward_config": {
+    "eat_apple": 16.77,
+    "collision": -10.35,
+    "closer": 0.09,
+    "farther": -0.146,
+    "starvation": -8.36,
+    "starvation_multiplier": 120,
+    "step_penalty": 0.0,
+    "adaptive_starvation_threshold": 600,
+    "adaptive_starvation_floor": 250000
+  },
+  "eval_seconds": 2239.5,
+  "mean": 623.3,
+  "min": 104,
+  "max": 892,
+  "mean_board_coverage_pct": 61.16,
+  "max_board_coverage_pct": 87.4,
+  "mean_ticks": 297872.6,
+  "mean_tpa": 420.44,
+  "wall_deaths": 0,
+  "self_deaths": 0,
+  "starvation_timeouts": 10,
+  "wins": 0,
+  "episodes": [
+    {
+      "seed": 1001,
+      "score": 772,
+      "length": 775,
+      "board_coverage_pct": 75.68,
+      "ticks": 389972,
+      "ticks_per_apple": 505.15,
+      "death_reason": "NONE"
+    },
+    {
+      "seed": 1002,
+      "score": 892,
+      "length": 895,
+      "board_coverage_pct": 87.4,
+      "ticks": 540843,
+      "ticks_per_apple": 606.33,
+      "death_reason": "NONE"
+    },
+    {
+      "seed": 1003,
+      "score": 826,
+      "length": 829,
+      "board_coverage_pct": 80.96,
+      "ticks": 433302,
+      "ticks_per_apple": 524.58,
+      "death_reason": "NONE"
+    },
+    {
+      "seed": 1004,
+      "score": 693,
+      "length": 696,
+      "board_coverage_pct": 67.97,
+      "ticks": 349121,
+      "ticks_per_apple": 503.78,
+      "death_reason": "NONE"
+    },
+    {
+      "seed": 1005,
+      "score": 605,
+      "length": 608,
+      "board_coverage_pct": 59.38,
+      "ticks": 317750,
+      "ticks_per_apple": 525.21,
+      "death_reason": "NONE"
+    },
+    {
+      "seed": 1006,
+      "score": 241,
+      "length": 244,
+      "board_coverage_pct": 23.83,
+      "ticks": 41223,
+      "ticks_per_apple": 171.05,
+      "death_reason": "NONE"
+    },
+    {
+      "seed": 1007,
+      "score": 554,
+      "length": 557,
+      "board_coverage_pct": 54.39,
+      "ticks": 120927,
+      "ticks_per_apple": 218.28,
+      "death_reason": "NONE"
+    },
+    {
+      "seed": 1008,
+      "score": 802,
+      "length": 805,
+      "board_coverage_pct": 78.61,
+      "ticks": 377854,
+      "ticks_per_apple": 471.14,
+      "death_reason": "NONE"
+    },
+    {
+      "seed": 1009,
+      "score": 744,
+      "length": 747,
+      "board_coverage_pct": 72.95,
+      "ticks": 391911,
+      "ticks_per_apple": 526.76,
+      "death_reason": "NONE"
+    },
+    {
+      "seed": 1010,
+      "score": 104,
+      "length": 107,
+      "board_coverage_pct": 10.45,
+      "ticks": 15823,
+      "ticks_per_apple": 152.14,
+      "death_reason": "NONE"
+    }
+  ],
+  "v4_1_baseline": {
+    "mean": 623.3,
+    "min": 104,
+    "max": 892,
+    "mean_ticks": 187132.6,
+    "mean_tpa": 271.93
+  },
+  "per_seed_delta": [
+    {
+      "seed": 1001,
+      "v4_1_score": 772,
+      "v4_2_score": 772,
+      "delta_score": 0,
+      "v4_1_ticks": 232972,
+      "v4_2_ticks": 389972,
+      "v4_2_coverage_pct": 75.68,
+      "v4_2_reason": "NONE"
+    },
+    {
+      "seed": 1002,
+      "v4_1_score": 892,
+      "v4_2_score": 892,
+      "delta_score": 0,
+      "v4_1_ticks": 398243,
+      "v4_2_ticks": 540843,
+      "v4_2_coverage_pct": 87.4,
+      "v4_2_reason": "NONE"
+    },
+    {
+      "seed": 1003,
+      "v4_1_score": 826,
+      "v4_2_score": 826,
+      "delta_score": 0,
+      "v4_1_ticks": 282782,
+      "v4_2_ticks": 433302,
+      "v4_2_coverage_pct": 80.96,
+      "v4_2_reason": "NONE"
+    },
+    {
+      "seed": 1004,
+      "v4_1_score": 693,
+      "v4_2_score": 693,
+      "delta_score": 0,
+      "v4_1_ticks": 182641,
+      "v4_2_ticks": 349121,
+      "v4_2_coverage_pct": 67.97,
+      "v4_2_reason": "NONE"
+    },
+    {
+      "seed": 1005,
+      "v4_1_score": 605,
+      "v4_2_score": 605,
+      "delta_score": 0,
+      "v4_1_ticks": 140710,
+      "v4_2_ticks": 317750,
+      "v4_2_coverage_pct": 59.38,
+      "v4_2_reason": "NONE"
+    },
+    {
+      "seed": 1006,
+      "v4_1_score": 241,
+      "v4_2_score": 241,
+      "delta_score": 0,
+      "v4_1_ticks": 41223,
+      "v4_2_ticks": 41223,
+      "v4_2_coverage_pct": 23.83,
+      "v4_2_reason": "NONE"
+    },
+    {
+      "seed": 1007,
+      "v4_1_score": 554,
+      "v4_2_score": 554,
+      "delta_score": 0,
+      "v4_1_ticks": 120927,
+      "v4_2_ticks": 120927,
+      "v4_2_coverage_pct": 54.39,
+      "v4_2_reason": "NONE"
+    },
+    {
+      "seed": 1008,
+      "v4_1_score": 802,
+      "v4_2_score": 802,
+      "delta_score": 0,
+      "v4_1_ticks": 224454,
+      "v4_2_ticks": 377854,
+      "v4_2_coverage_pct": 78.61,
+      "v4_2_reason": "NONE"
+    },
+    {
+      "seed": 1009,
+      "v4_1_score": 744,
+      "v4_2_score": 744,
+      "delta_score": 0,
+      "v4_1_ticks": 231551,
+      "v4_2_ticks": 391911,
+      "v4_2_coverage_pct": 72.95,
+      "v4_2_reason": "NONE"
+    },
+    {
+      "seed": 1010,
+      "v4_1_score": 104,
+      "v4_2_score": 104,
+      "delta_score": 0,
+      "v4_1_ticks": 15823,
+      "v4_2_ticks": 15823,
+      "v4_2_coverage_pct": 10.45,
+      "v4_2_reason": "NONE"
+    }
+  ]
+}
